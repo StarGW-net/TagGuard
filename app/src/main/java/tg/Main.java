@@ -12,6 +12,7 @@ public class Main extends Activity {
     private final Handler h = new Handler(Looper.getMainLooper());
     private LinearLayout found;
     private Button toggle;
+    private TextView warning;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -19,20 +20,27 @@ public class Main extends Activity {
         LinearLayout root = column();
         root.setPadding(32, 32, 32, 32);
         if (getActionBar() != null) getActionBar().hide();
-        text(root, "TagGuard", 24).setGravity(android.view.Gravity.CENTER);
+        TextView title = text(root, "TagGuard", 24);
+        title.setGravity(android.view.Gravity.CENTER);
+        bold(title);
         toggle = button(root, "", () -> {
             if (Guard.running) stopService(new Intent(this, Guard.class)); else start();
             h.postDelayed(this::draw, 300);
         });
         Button add = button(root, "ADD TAG", () -> edit(null));
         ((LinearLayout.LayoutParams) add.getLayoutParams()).topMargin = 24; // double the gap
-        text(root, "Tags:", 20);
+        bold(text(root, "Tags:", 20));
+        warning = text(root, "", 16);
         root.addView(found = column());
         ScrollView s = new ScrollView(this);
         s.addView(root);
         setContentView(s);
         if (allowed()) start();
-        else requestPermissions(Build.VERSION.SDK_INT >= 31
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED && allowed())
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+        if (!allowed()) requestPermissions(Build.VERSION.SDK_INT >= 33
+            ? new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.BLUETOOTH_SCAN, "android.permission.POST_NOTIFICATIONS"}
+            : Build.VERSION.SDK_INT >= 31
             ? new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.BLUETOOTH_SCAN}
             : new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 1);
     }
@@ -77,6 +85,10 @@ public class Main extends Activity {
         android.view.ViewGroup.MarginLayoutParams m = (android.view.ViewGroup.MarginLayoutParams) b.getLayoutParams();
         m.setMargins(8, 8, 8, 8);
         b.setLayoutParams(m);
+    }
+    private void bold(TextView v) {
+        v.setTextColor(0xFFFFFFFF);
+        v.setTypeface(null, android.graphics.Typeface.BOLD);
     }
     private void divider(LinearLayout p) {
         android.view.View v = new android.view.View(this);
@@ -155,6 +167,9 @@ public class Main extends Activity {
     private void draw() {
         toggle.setText(Guard.running ? "STOP" : "START");
         long now = System.currentTimeMillis();
+        boolean muted = !getSystemService(NotificationManager.class).areNotificationsEnabled();
+        warning.setText(muted ? "Notifications are OFF: no alarm can be shown. Turn them on in app settings." : "");
+        warning.setVisibility(muted ? android.view.View.VISIBLE : android.view.View.GONE);
         found.removeAllViews();
         List<Map.Entry<String, Guard.Seen>> l = new ArrayList<>(Guard.seen.entrySet());
         l.sort((a, b) -> b.getValue().rssi - a.getValue().rssi);
@@ -163,7 +178,7 @@ public class Main extends Activity {
             Map.Entry<String, Guard.Seen> best = null;
             for (Map.Entry<String, Guard.Seen> e : l)
                 if (e.getValue().tag == t && (best == null || e.getValue().last > best.getValue().last)) best = e;
-            String s = t.name + (t.guard ? "  (guarded)" : "") + "\n" + (best == null ? "not found" : line(best, now));
+            String s = t.name + (t.guard ? "  [MONITORED]" : "") + "\n" + (best == null ? "not found" : line(best, now));
             android.text.SpannableString span = new android.text.SpannableString(s);
             span.setSpan(new android.text.style.ForegroundColorSpan(BLUE), 0, t.name.length(), 0);
             TextView row = text(found, "", 18);
@@ -173,7 +188,7 @@ public class Main extends Activity {
         }
         for (Map.Entry<String, Guard.Seen> e : l)
             if (e.getValue().tag == null) {
-                text(found, line(e, now), 14);
+                text(found, line(e, now), 18);
                 divider(found);
             }
     }
@@ -181,7 +196,7 @@ public class Main extends Activity {
     private String line(Map.Entry<String, Guard.Seen> e, long now) {
         Guard.Seen x = e.getValue();
         return e.getKey().substring(0, 12) + "  " + x.rssi + " dBm\nheard for " + (x.last - x.first) / 1000
-            + " s, last " + (now - x.last) / 1000 + " s ago";
+            + "s, last " + (now - x.last) / 1000 + "s ago";
     }
 
     private final Runnable refresh = new Runnable() {
