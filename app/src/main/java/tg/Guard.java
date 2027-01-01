@@ -10,7 +10,6 @@ import java.util.concurrent.*;
 
 public class Guard extends Service {
     static volatile boolean running, dirty;
-    static volatile String status = "";
     static final Map<String, Seen> seen = new ConcurrentHashMap<>();
     static final class Seen { long first = System.currentTimeMillis(), last; int rssi; Tag tag; }
     static final long TIMEOUT_MS = 90_000, SLACK = 4, BACK = 2600, FORWARD = 260;
@@ -53,12 +52,14 @@ public class Guard extends Service {
         expected.putAll(next);
     }
 
+    static String clock() { return new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new Date()); }
+
     /** A tag that was switched off falls behind, so search mostly backwards. */
     private void resync(Tag t) {
         Set<String> heard = new HashSet<>(unknown);
         byte[] key = t.keyBytes();
         long base = now() + t.offset;
-        status = "Searching for " + t.name + " among " + heard.size() + " unknown IDs...";
+        t.info = clock() + " searching " + heard.size() + " unknown IDs...";
         for (long i = 0; i <= BACK && running; i++) {
             for (long k : i <= FORWARD ? new long[]{-i, i} : new long[]{-i}) {
                 if (base + k * 1024 < 0 || !heard.contains(Eid.of(key, base + k * 1024))) continue;
@@ -67,11 +68,11 @@ public class Guard extends Service {
                 t.alarmed = false;
                 Tag.save(this);
                 build();
-                status = "Found " + t.name + ", new offset " + t.offset;
+                t.info = clock() + " found, new offset " + t.offset;
                 return;
             }
         }
-        status = t.name + " not found, 30 days back to 3 ahead (" + heard.size() + " IDs)";
+        t.info = clock() + " not found, 30 days back to 3 ahead (" + heard.size() + " IDs)";
     }
 
     private final Runnable tick = new Runnable() {

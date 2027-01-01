@@ -12,7 +12,6 @@ public class Main extends Activity {
     private final Handler h = new Handler(Looper.getMainLooper());
     private LinearLayout found;
     private Button toggle;
-    private TextView status;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -23,8 +22,7 @@ public class Main extends Activity {
             if (Guard.running) stopService(new Intent(this, Guard.class)); else start();
             h.postDelayed(this::draw, 300);
         });
-        button(root, "Add tag", () -> edit(null));
-        status = text(root, "", 14);
+        button(root, "ADD TAG", () -> edit(null));
         text(root, "Tags", 20);
         root.addView(found = column());
         ScrollView s = new ScrollView(this);
@@ -64,7 +62,23 @@ public class Main extends Activity {
         v.setText(s);
         v.setOnClickListener(x -> r.run());
         p.addView(v);
+        style(v);
         return v;
+    }
+    private static final int BLUE = 0xFF6495ED; // cornflower
+
+    private void style(Button b) {
+        b.setBackgroundColor(BLUE);
+        b.setTextColor(0xFFFFFFFF);
+        b.setAllCaps(true);
+        android.view.ViewGroup.MarginLayoutParams m = (android.view.ViewGroup.MarginLayoutParams) b.getLayoutParams();
+        m.setMargins(8, 8, 8, 8);
+        b.setLayoutParams(m);
+    }
+    private void divider(LinearLayout p) {
+        android.view.View v = new android.view.View(this);
+        v.setBackgroundColor(0xFF888888);
+        p.addView(v, new LinearLayout.LayoutParams(-1, 2));
     }
     private EditText field(LinearLayout p, String hint, String value) {
         EditText e = new EditText(this);
@@ -87,10 +101,15 @@ public class Main extends Activity {
         guard.setText("Alarm if left behind");
         guard.setChecked(t == null || t.guard);
         f.addView(guard);
+        if (t != null) text(f, t.info, 14);
         AlertDialog.Builder b = new AlertDialog.Builder(this).setView(f)
-            .setPositiveButton("Save", null).setNegativeButton("Cancel", null);
-        if (t != null) b.setNeutralButton("Delete", (d, w) -> { Tag.all.remove(t); changed(); });
-        AlertDialog d = b.show();
+            .setPositiveButton("SAVE", null).setNegativeButton("CANCEL", null);
+        if (t != null) b.setNeutralButton("DELETE", (d, w) -> { Tag.all.remove(t); changed(); });
+        AlertDialog d = b.create();
+        d.getWindow().setGravity(android.view.Gravity.TOP);
+        d.show();
+        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL})
+            if (d.getButton(which) != null) style(d.getButton(which));
         // Handled here so that bad input leaves the dialog open
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String n = name.getText().toString().trim().replace("|", "");
@@ -116,8 +135,7 @@ public class Main extends Activity {
     }
 
     private void draw() {
-        toggle.setText(Guard.running ? "Stop" : "Start");
-        status.setText(Guard.status);
+        toggle.setText(Guard.running ? "STOP" : "START");
         long now = System.currentTimeMillis();
         found.removeAllViews();
         List<Map.Entry<String, Guard.Seen>> l = new ArrayList<>(Guard.seen.entrySet());
@@ -128,11 +146,18 @@ public class Main extends Activity {
             for (Map.Entry<String, Guard.Seen> e : l)
                 if (e.getValue().tag == t && (best == null || e.getValue().last > best.getValue().last)) best = e;
             String s = t.name + (t.guard ? "  (guarded)" : "") + "\n" + (best == null ? "not found" : line(best, now));
-            text(found, s, 18).setOnClickListener(v -> edit(t));
+            android.text.SpannableString span = new android.text.SpannableString(s);
+            span.setSpan(new android.text.style.ForegroundColorSpan(BLUE), 0, t.name.length(), 0);
+            TextView row = text(found, "", 18);
+            row.setText(span);
+            row.setOnClickListener(v -> edit(t));
+            divider(found);
         }
-        text(found, "Unknown", 16);
         for (Map.Entry<String, Guard.Seen> e : l)
-            if (e.getValue().tag == null) text(found, line(e, now), 14);
+            if (e.getValue().tag == null) {
+                text(found, line(e, now), 14);
+                divider(found);
+            }
     }
 
     private String line(Map.Entry<String, Guard.Seen> e, long now) {
