@@ -1,0 +1,6 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'tg'
+    compileSdk 34
+    defaultConfig { applicationId 'tg.tagguard'; minSdk 30; targetSdk 33; versionCode 1; versionName '0.1' }
+}
