@@ -37,8 +37,16 @@ public class Guard extends Service {
             x.tag = m == null ? null : (Tag) m[0];
             if (m == null) { if (unknown.size() < 200) unknown.add(id); return; }
             Tag t = (Tag) m[0];
-            t.lastSeen = System.currentTimeMillis();
+            long ms = System.currentTimeMillis();
+            if (t.lastSeen > 0) t.maxGap = Math.max(t.maxGap, ms - t.lastSeen);
+            t.lastSeen = ms;
             t.alarmed = false;
+            long k = (Long) m[1];
+            if (Math.abs(k) >= 2) { // the tag's clock has drifted: follow it
+                t.offset += k * 1024;
+                for (Object[] e : expected.values()) if (e[0] == t) e[1] = (Long) e[1] - k;
+                Tag.save(Guard.this);
+            }
         }
     };
 
