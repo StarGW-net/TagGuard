@@ -12,7 +12,7 @@ public class Guard extends Service {
     static volatile boolean running, dirty;
     static final Map<String, Seen> seen = new ConcurrentHashMap<>();
     static final class Seen { long first = System.currentTimeMillis(), last; int rssi; Tag tag; }
-    static final long TIMEOUT_MS = 90_000, SLACK = 4, BACK = 2600, FORWARD = 260;
+    static final long TIMEOUT_MS = 60_000, SLACK = 4, BACK = 2600, FORWARD = 260;
     static final ParcelUuid FEAA = ParcelUuid.fromString("0000feaa-0000-1000-8000-00805f9b34fb");
 
     private final Handler main = new Handler(Looper.getMainLooper());

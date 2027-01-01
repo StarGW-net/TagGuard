@@ -18,12 +18,15 @@ public class Main extends Activity {
         Tag.load(this);
         LinearLayout root = column();
         root.setPadding(32, 32, 32, 32);
+        if (getActionBar() != null) getActionBar().hide();
+        text(root, "TagGuard", 24).setGravity(android.view.Gravity.CENTER);
         toggle = button(root, "", () -> {
             if (Guard.running) stopService(new Intent(this, Guard.class)); else start();
             h.postDelayed(this::draw, 300);
         });
-        button(root, "ADD TAG", () -> edit(null));
-        text(root, "Tags", 20);
+        Button add = button(root, "ADD TAG", () -> edit(null));
+        ((LinearLayout.LayoutParams) add.getLayoutParams()).topMargin = 24; // double the gap
+        text(root, "Tags:", 20);
         root.addView(found = column());
         ScrollView s = new ScrollView(this);
         s.addView(root);
@@ -102,16 +105,23 @@ public class Main extends Activity {
         guard.setChecked(t == null || t.guard);
         f.addView(guard);
         if (t != null) text(f, t.info, 14);
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setView(f)
-            .setPositiveButton("SAVE", null).setNegativeButton("CANCEL", null);
-        if (t != null) b.setNeutralButton("DELETE", (d, w) -> { Tag.all.remove(t); changed(); });
-        AlertDialog d = b.create();
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(0, 16, 0, 16);
+        f.addView(row);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(f);
+        AlertDialog d = new AlertDialog.Builder(this).setView(scroll).create();
+        android.graphics.drawable.GradientDrawable box = new android.graphics.drawable.GradientDrawable();
+        box.setColor(0xFF222222);
+        box.setStroke(4, 0xFFFFFFFF);
+        d.getWindow().setBackgroundDrawable(box);
+        Button save = rowButton(row, "SAVE");
+        if (t != null) rowButton(row, "DELETE").setOnClickListener(v -> { Tag.all.remove(t); changed(); d.dismiss(); });
+        rowButton(row, "CANCEL").setOnClickListener(v -> d.dismiss());
         d.getWindow().setGravity(android.view.Gravity.TOP);
         d.show();
-        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL})
-            if (d.getButton(which) != null) style(d.getButton(which));
-        // Handled here so that bad input leaves the dialog open
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        // Bad input leaves the dialog open
+        save.setOnClickListener(v -> {
             String n = name.getText().toString().trim().replace("|", "");
             String k = key.getText().toString().trim().toLowerCase();
             long o;
@@ -126,6 +136,14 @@ public class Main extends Activity {
             changed();
             d.dismiss();
         });
+    }
+    /** Three equal-width buttons in a line, with a small gap between them. */
+    private Button rowButton(LinearLayout row, String label) {
+        Button b = new Button(this);
+        b.setText(label);
+        row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        style(b);
+        return b;
     }
     private void changed() {
         Tag.save(this);
