@@ -10,7 +10,7 @@ import java.util.*;
 
 public class Main extends Activity {
     private final Handler h = new Handler(Looper.getMainLooper());
-    private LinearLayout tags, found;
+    private LinearLayout found;
     private Button toggle;
     private TextView status;
 
@@ -24,10 +24,8 @@ public class Main extends Activity {
             h.postDelayed(this::draw, 300);
         });
         button(root, "Add tag", () -> edit(null));
-        text(root, "My tags (tap to edit)", 20);
-        root.addView(tags = column());
         status = text(root, "", 14);
-        text(root, "Heard now", 20);
+        text(root, "Tags", 20);
         root.addView(found = column());
         ScrollView s = new ScrollView(this);
         s.addView(root);
@@ -121,19 +119,26 @@ public class Main extends Activity {
         toggle.setText(Guard.running ? "Stop" : "Start");
         status.setText(Guard.status);
         long now = System.currentTimeMillis();
-        tags.removeAllViews();
-        for (Tag t : Tag.all) {
-            String s = t.lastSeen == 0 ? "not heard" : (now - t.lastSeen) / 1000 + " s ago";
-            text(tags, t.name + ": " + s + (t.guard ? "  (guarded)" : ""), 18).setOnClickListener(v -> edit(t));
-        }
         found.removeAllViews();
         List<Map.Entry<String, Guard.Seen>> l = new ArrayList<>(Guard.seen.entrySet());
         l.sort((a, b) -> b.getValue().rssi - a.getValue().rssi);
-        for (Map.Entry<String, Guard.Seen> e : l) {
-            Guard.Seen x = e.getValue();
-            text(found, (x.tag == null ? "unknown" : x.tag.name) + "  " + e.getKey().substring(0, 12) + "  " + x.rssi
-                + " dBm\nheard for " + (x.last - x.first) / 1000 + " s, last " + (now - x.last) / 1000 + " s ago", 14);
+        // Saved tags first, each with its most recently heard ID
+        for (Tag t : Tag.all) {
+            Map.Entry<String, Guard.Seen> best = null;
+            for (Map.Entry<String, Guard.Seen> e : l)
+                if (e.getValue().tag == t && (best == null || e.getValue().last > best.getValue().last)) best = e;
+            String s = t.name + (t.guard ? "  (guarded)" : "") + "\n" + (best == null ? "not found" : line(best, now));
+            text(found, s, 18).setOnClickListener(v -> edit(t));
         }
+        text(found, "Unknown", 16);
+        for (Map.Entry<String, Guard.Seen> e : l)
+            if (e.getValue().tag == null) text(found, line(e, now), 14);
+    }
+
+    private String line(Map.Entry<String, Guard.Seen> e, long now) {
+        Guard.Seen x = e.getValue();
+        return e.getKey().substring(0, 12) + "  " + x.rssi + " dBm\nheard for " + (x.last - x.first) / 1000
+            + " s, last " + (now - x.last) / 1000 + " s ago";
     }
 
     private final Runnable refresh = new Runnable() {
