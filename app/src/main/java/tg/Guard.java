@@ -9,7 +9,10 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class Guard extends Service {
-    static volatile boolean running;
+    static volatile boolean running, dirty;
+    static volatile String status = "";
+    static final Map<String, Seen> seen = new ConcurrentHashMap<>();
+    static final class Seen { long first = System.currentTimeMillis(), last; int rssi; Tag tag; }
     static final long TIMEOUT_MS = 90_000, SLACK = 4, BACK = 2600, FORWARD = 260;
     static final ParcelUuid FEAA = ParcelUuid.fromString("0000feaa-0000-1000-8000-00805f9b34fb");
 
@@ -29,6 +32,10 @@ public class Guard extends Service {
             if (d == null || d.length < 21) return;
             String id = Eid.hex(new java.math.BigInteger(1, Arrays.copyOfRange(d, 1, 21)), 40);
             Object[] m = expected.get(id);
+            Seen x = seen.computeIfAbsent(id, k -> new Seen());
+            x.last = System.currentTimeMillis();
+            x.rssi = r.getRssi();
+            x.tag = m == null ? null : (Tag) m[0];
             if (m == null) { if (unknown.size() < 200) unknown.add(id); return; }
             Tag t = (Tag) m[0];
             t.lastSeen = System.currentTimeMillis();
@@ -51,7 +58,8 @@ public class Guard extends Service {
         Set<String> heard = new HashSet<>(unknown);
         byte[] key = t.keyBytes();
         long base = now() + t.offset;
-        for (long i = SLACK; i <= BACK && running; i++) {
+        status = "Searching for " + t.name + " among " + heard.size() + " unknown IDs...";
+        for (long i = 0; i <= BACK && running; i++) {
             for (long k : i <= FORWARD ? new long[]{-i, i} : new long[]{-i}) {
                 if (base + k * 1024 < 0 || !heard.contains(Eid.of(key, base + k * 1024))) continue;
                 t.offset += k * 1024;
@@ -59,9 +67,11 @@ public class Guard extends Service {
                 t.alarmed = false;
                 Tag.save(this);
                 build();
+                status = "Found " + t.name + ", new offset " + t.offset;
                 return;
             }
         }
+        status = t.name + " not found, 30 days back to 3 ahead (" + heard.size() + " IDs)";
     }
 
     private final Runnable tick = new Runnable() {
@@ -70,6 +80,8 @@ public class Guard extends Service {
             BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
             if (a == null || !a.isEnabled()) scanStarted = 0;
             else if (ms - scanStarted > 25 * 60_000) scan(a); // Android throttles long scans
+            seen.values().removeIf(x -> ms - x.last > 120_000);
+            if (dirty) { dirty = false; builtFor = -1; }
             if (now() / 60 != builtFor) { builtFor = now() / 60; unknown.clear(); worker.execute(Guard.this::build); }
             for (Tag t : new ArrayList<>(Tag.all)) {
                 boolean missing = ms - t.lastSeen > TIMEOUT_MS;
@@ -128,6 +140,7 @@ public class Guard extends Service {
 
     @Override public void onDestroy() {
         running = false;
+        seen.clear();
         main.removeCallbacks(tick);
         worker.shutdownNow();
         BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
