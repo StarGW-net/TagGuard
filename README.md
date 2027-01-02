@@ -22,5 +22,5 @@ I then wrote an app to monitor for Tags and track my tag, given the key and init
 
 I am testing it at the moment...
 
-Main concerns are missing beacons, so false alerts and battery drain.
+Main concerns are missing beacons, so false alerts and battery drain. Testing SCAN_MODE_BALANCED v SCAN_MODE_LOW_LATENCY.
 
