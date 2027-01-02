@@ -1,6 +1,6 @@
 # Tag Monitor
 
-I have a few MiLi MiTags and Google introduced the feature "Notify when Left Behind".
+I have a few MiLi MiTags that work with Googles Find Hub. Google recently introduced the feature "Notify when Left Behind".
 
 I have been testing this feature and its pretty bad. It will notify 5minutes and/or 500meters away. This is no good for my usual scenario of leaving my bag on the back of a chair in bar or cafe. I'd be in a bus or a cab by then, and anyone could have made off with it.
 
