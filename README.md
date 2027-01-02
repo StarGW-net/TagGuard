@@ -2,19 +2,19 @@
 
 I have a few MiLi MiTags and Google introduced the feature "Notify when Left Behind".
 
-I have been testing this feature and its pretty bad. It will notify 5minutes and/or 500meters away. This is no good for my usual scenario of leaving my bag on the back of a chair in bar or cafe. I'd be in a bus or a cab, by then and, anyone could have made off with it.
+I have been testing this feature and its pretty bad. It will notify 5minutes and/or 500meters away. This is no good for my usual scenario of leaving my bag on the back of a chair in bar or cafe. I'd be in a bus or a cab by then, and anyone could have made off with it.
 
 The cheap bluetooth trackers work much better for this and alert as soon as you are out of bluetooth range.
 
-So I thought, would I write an app to check the Find Hub bluetooth beacons and alert if these stop. The theory is sound, in practice this is hard because the ID of the tags changes every 17minutes of so. Exactly to stop people tracking them!
+So I thought, would I write an app to check the Find Hub bluetooth beacons and alert if these stop. The theory is sound, but in practice this is hard because the ID of the tags changes every 17minutes of so. Exactly to stop people tracking them!
 
 Using [GoogleFindMyTools](https://github.com/leonboe1/GoogleFindMyTools) with some [tweaks](https://github.com/StarGW-net/GoogleFindMyTools) I was able to get the key for my tag. Note this key gets reset if the tag gets repaired with this or another phone.
 
-I then used [BeaconSentinel](https://github.com/TB2415/BeaconSentinel) to calibrate the tags and find the current time offset.
+I then used [BeaconSentinel](https://github.com/TB2415/BeaconSentinel) to calibrate the tags and find the time offset.
 
-The tags use the Key and an offset to produce the current ID. Some tags like my Mili MiTags reset the time offset when they are switched off.
+The tags use the Key and the time offset to produce the current ID. Some tags like my Mili MiTags reset the time offset when they are switched off.
 
-I then wrote an app to monitor for Tags and track my tag, given the key and initial offset. The app borrows the same logic from [BeaconSentinel](https://github.com/TB2415/BeaconSentinel). if the tags time offset is not too far out, the app will find it. If its too far skewed use [BeaconSentinel](https://github.com/TB2415/BeaconSentinel) to do the heavy lifting.
+I then wrote an app to monitor for Tags and track my tag, given the key and initial offset. The app borrows the same logic from [BeaconSentinel](https://github.com/TB2415/BeaconSentinel). If the tags time offset is not too far out, the app will find it. If its too far skewed use [BeaconSentinel](https://github.com/TB2415/BeaconSentinel) to do the heavy lifting.
 
 <img src="images/screenshot1.png" width="300">
 
