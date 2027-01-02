@@ -20,7 +20,7 @@ public class Main extends Activity {
         LinearLayout root = column();
         root.setPadding(32, 32, 32, 32);
         if (getActionBar() != null) getActionBar().hide();
-        TextView title = text(root, "TagGuard", 24);
+        TextView title = text(root, "TagMonitor", 24);
         title.setGravity(android.view.Gravity.CENTER);
         bold(title);
         toggle = button(root, "", () -> {
