@@ -14,7 +14,7 @@ Using [GoogleFindMyTools](https://github.com/leonboe1/GoogleFindMyTools) with so
 
 I then used [BeaconSentinel](https://github.com/TB2415/BeaconSentinel) to calibrate the tags and find the time offset.
 
-The tags use the Key and the time offset to produce the current ID. Some tags like my Mili MiTags reset the time offset when they are switched off.
+The tags use the Key and the time offset to produce an ID which tages roughly every 17minutes. Some tags like my Mili MiTags reset the time offset when they are switched off.
 
 I then wrote an app to monitor for Tags and track my tag, given the key and initial offset. The app borrows the same logic from [BeaconSentinel](https://github.com/TB2415/BeaconSentinel). If the tags time offset is not too far out, the app will find it. If its too far skewed use [BeaconSentinel](https://github.com/TB2415/BeaconSentinel) to do the heavy lifting.
 
@@ -22,5 +22,7 @@ I then wrote an app to monitor for Tags and track my tag, given the key and init
 
 I am testing it at the moment...
 
-Main concerns are missing beacons, so false alerts and battery drain. Testing SCAN_MODE_BALANCED v SCAN_MODE_LOW_LATENCY.
+In SCAN_MODE_BALANCED we are missing beacons, so we get quite a lot of false positive alerts.
+
+In SCAN_MODE_LOW_LATENCY we still miss beacons, but much less. I am testing the battery drain trade off.
 
