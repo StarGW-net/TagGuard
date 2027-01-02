@@ -2,3 +2,4 @@
 *.keystore
 build/
 .gradle/
+graphics/
