@@ -103,7 +103,7 @@ public class Guard extends Service {
                 boolean on = getSystemService(PowerManager.class).isInteractive();
                 if (!on) screenOffAt = ms;
                 // restart when the screen changes, and before Android throttles a long scan
-                if (scanStarted == 0 || on != screenOn || ms - scanStarted > 25 * 60_000) { screenOn = on; scan(a); }
+                if (scanStarted == 0 || on != screenOn || ms - scanStarted > 4 * 60_000) { screenOn = on; scan(a); }
             }
             seen.values().removeIf(x -> ms - x.last > 120_000);
             if (dirty) { dirty = false; builtFor = -1; }
