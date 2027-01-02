@@ -9,6 +9,8 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class Guard extends Service {
+    private boolean screenOn;
+    private long screenOffAt, results;
     static volatile boolean running, dirty;
     static final Map<String, Seen> seen = new ConcurrentHashMap<>();
     static final class Seen { long first = System.currentTimeMillis(), last; int rssi; Tag tag; }
@@ -35,8 +37,17 @@ public class Guard extends Service {
             x.last = System.currentTimeMillis();
             x.rssi = r.getRssi();
             x.tag = m == null ? null : (Tag) m[0];
-            if (m == null) { if (unknown.size() < 200) unknown.add(id); return; }
+            if (m == null) { results++; if (unknown.size() < 200) unknown.add(id); return; }
             Tag t = (Tag) m[0];
+            results++;
+            long at = System.currentTimeMillis();
+            if (t.lastSeen > 0 && at - t.lastSeen > 20_000) {
+                boolean off = screenOffAt >= t.lastSeen || !getSystemService(PowerManager.class).isInteractive();
+                t.gaps.addFirst(clock() + "  " + (at - t.lastSeen) / 1000 + "s, screen " + (off ? "off" : "on")
+                    + ", " + (results - t.heardAtLast - 1) + " other results");
+                while (t.gaps.size() > 20) t.gaps.pollLast();
+            }
+            t.heardAtLast = results;
             long ms = System.currentTimeMillis();
             if (t.lastSeen > 0) t.maxGap = Math.max(t.maxGap, ms - t.lastSeen);
             t.lastSeen = ms;
@@ -88,7 +99,12 @@ public class Guard extends Service {
             long ms = System.currentTimeMillis();
             BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
             if (a == null || !a.isEnabled()) scanStarted = 0;
-            else if (ms - scanStarted > 25 * 60_000) scan(a); // Android throttles long scans
+            else {
+                boolean on = getSystemService(PowerManager.class).isInteractive();
+                if (!on) screenOffAt = ms;
+                // restart when the screen changes, and before Android throttles a long scan
+                if (scanStarted == 0 || on != screenOn || ms - scanStarted > 25 * 60_000) { screenOn = on; scan(a); }
+            }
             seen.values().removeIf(x -> ms - x.last > 120_000);
             if (dirty) { dirty = false; builtFor = -1; }
             if (now() / 60 != builtFor) { builtFor = now() / 60; unknown.clear(); worker.execute(Guard.this::build); }
@@ -113,7 +129,7 @@ public class Guard extends Service {
         s.stopScan(cb);
         // A filter is required for results with the screen off
         ScanFilter f = new ScanFilter.Builder().setServiceData(FEAA, new byte[0], new byte[0]).build();
-        s.startScan(Collections.singletonList(f),
+        s.startScan(screenOn ? null : Collections.singletonList(f), // no filter while the screen is on
             new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), cb);
         scanStarted = System.currentTimeMillis();
     }

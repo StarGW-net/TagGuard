@@ -7,6 +7,9 @@ final class Tag {
     String name, key; long offset; boolean guard;
     volatile long lastSeen; volatile String info = "No resync search yet"; boolean alarmed; volatile long maxGap; long lastSearch;
 
+    long heardAtLast;
+    final java.util.Deque<String> gaps = new java.util.concurrent.ConcurrentLinkedDeque<>();
+
     Tag(String name, String key, long offset, boolean guard) {
         this.name = name; this.key = key; this.offset = offset; this.guard = guard;
     }

@@ -120,7 +120,8 @@ public class Main extends Activity {
         guard.setText("Alarm if left behind");
         guard.setChecked(t == null || t.guard);
         f.addView(guard);
-        if (t != null) text(f, t.info + "\nLongest gap: " + t.maxGap / 1000 + "s", 14);
+        if (t != null) text(f, t.info + "\nLongest gap: " + t.maxGap / 1000 + "s"
+            + (t.gaps.isEmpty() ? "" : "\nGaps over 20s:\n" + String.join("\n", t.gaps)), 14);
         LinearLayout row = new LinearLayout(this);
         row.setPadding(0, 16, 0, 16);
         f.addView(row);
