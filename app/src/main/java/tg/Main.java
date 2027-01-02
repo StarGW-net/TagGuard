@@ -29,6 +29,17 @@ public class Main extends Activity {
         });
         Button add = button(root, "ADD TAG", () -> edit(null));
         ((LinearLayout.LayoutParams) add.getLayoutParams()).topMargin = 24; // double the gap
+        Switch mode = new Switch(this);
+        mode.setText("Continuous scanning (more battery)");
+        mode.setTextSize(16);
+        mode.setPadding(0, 24, 0, 8);
+        mode.setChecked(getSharedPreferences("settings", 0).getBoolean("continuous", true));
+        mode.setOnCheckedChangeListener((v, on) -> {
+            getSharedPreferences("settings", 0).edit().putBoolean("continuous", on).apply();
+            Guard.rescan = true;
+            for (Tag t : Tag.all) { t.maxGap = 0; t.gaps.clear(); } // start a fresh comparison
+        });
+        root.addView(mode);
         bold(text(root, "Tags:", 20));
         warning = text(root, "", 16);
         root.addView(found = column());

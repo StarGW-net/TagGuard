@@ -11,6 +11,7 @@ import java.util.concurrent.*;
 public class Guard extends Service {
     private boolean screenOn;
     private long screenOffAt, results;
+    static volatile boolean rescan; // set when the scan mode changes
     static volatile boolean running, dirty;
     static final Map<String, Seen> seen = new ConcurrentHashMap<>();
     static final class Seen { long first = System.currentTimeMillis(), last; int rssi; Tag tag; }
@@ -103,7 +104,7 @@ public class Guard extends Service {
                 boolean on = getSystemService(PowerManager.class).isInteractive();
                 if (!on) screenOffAt = ms;
                 // restart when the screen changes, and before Android throttles a long scan
-                if (scanStarted == 0 || on != screenOn || ms - scanStarted > 4 * 60_000) { screenOn = on; scan(a); }
+                if (rescan || scanStarted == 0 || on != screenOn || ms - scanStarted > 4 * 60_000) { screenOn = on; rescan = false; scan(a); }
             }
             seen.values().removeIf(x -> ms - x.last > 120_000);
             if (dirty) { dirty = false; builtFor = -1; }
@@ -130,7 +131,8 @@ public class Guard extends Service {
         // A filter is required for results with the screen off
         ScanFilter f = new ScanFilter.Builder().setServiceData(FEAA, new byte[0], new byte[0]).build();
         s.startScan(Collections.singletonList(f), 
-            new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build(), cb);
+            new ScanSettings.Builder().setScanMode(getSharedPreferences("settings", 0).getBoolean("continuous", true)
+                ? ScanSettings.SCAN_MODE_LOW_LATENCY : ScanSettings.SCAN_MODE_BALANCED).build(), cb);
         scanStarted = System.currentTimeMillis();
     }
 
