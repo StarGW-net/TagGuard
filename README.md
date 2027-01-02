@@ -16,7 +16,7 @@ The tags use the Key and an offset to produce the current ID. Some tags like my 
 
 I then wrote an app to monitor for Tags and track my tag, given the key and initial offset.
 
-![Screenshot](images/screenshot1.png)
+<img src="images/screenshot.png" width="400">
 
 I am testing it at the moment...
 
