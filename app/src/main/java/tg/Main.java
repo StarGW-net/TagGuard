@@ -35,24 +35,28 @@ public class Main extends Activity {
         ScrollView s = new ScrollView(this);
         s.addView(root);
         setContentView(s);
-        if (allowed()) start();
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED && allowed())
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
-        if (!allowed()) requestPermissions(Build.VERSION.SDK_INT >= 33
-            ? new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.BLUETOOTH_SCAN, "android.permission.POST_NOTIFICATIONS"}
-            : Build.VERSION.SDK_INT >= 31
-            ? new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.BLUETOOTH_SCAN}
-            : new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+        if (!allowed()) requestPermissions(needed(), 1);
+        else {
+            start();
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+        }
     }
 
+    /** Android 12+ scans without location; older versions require it. */
+    private String[] needed() {
+        if (Build.VERSION.SDK_INT >= 33) return new String[]{Manifest.permission.BLUETOOTH_SCAN, "android.permission.POST_NOTIFICATIONS"};
+        if (Build.VERSION.SDK_INT >= 31) return new String[]{Manifest.permission.BLUETOOTH_SCAN};
+        return new String[]{Manifest.permission.ACCESS_FINE_LOCATION};
+    }
     private boolean allowed() {
-        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-            && (Build.VERSION.SDK_INT < 31 || checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED);
+        String p = Build.VERSION.SDK_INT >= 31 ? Manifest.permission.BLUETOOTH_SCAN : Manifest.permission.ACCESS_FINE_LOCATION;
+        return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
     }
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) { if (allowed()) start(); }
     private void start() {
         if (allowed()) startForegroundService(new Intent(this, Guard.class));
-        else Toast.makeText(this, "Allow precise location and nearby devices", Toast.LENGTH_LONG).show();
+        else Toast.makeText(this, Build.VERSION.SDK_INT >= 31 ? "Allow nearby devices" : "Allow precise location", Toast.LENGTH_LONG).show();
     }
 
     private LinearLayout column() {

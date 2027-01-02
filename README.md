@@ -14,7 +14,7 @@ I then used [BeaconSentinel](https://github.com/TB2415/BeaconSentinel) to calibr
 
 The tags use the Key and an offset to produce the current ID. Some tags like my Mili MiTags reset the time offset when they are switched off.
 
-I then wrote an app to monitor for Tags and track my tag, given the key and initial offset.
+I then wrote an app to monitor for Tags and track my tag, given the key and initial offset. The app borrows the same logic from [BeaconSentinel](https://github.com/TB2415/BeaconSentinel). if the tags time offset is not too far out, the app will find it. If its too far skewed use [BeaconSentinel](https://github.com/TB2415/BeaconSentinel) to do the heavy lifting.
 
 <img src="images/screenshot1.png" width="300">
 

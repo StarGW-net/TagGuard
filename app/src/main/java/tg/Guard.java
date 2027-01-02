@@ -119,7 +119,8 @@ public class Guard extends Service {
     }
 
     private Notification note(String channel, String text) {
-        return new Notification.Builder(this, channel).setSmallIcon(channel.equals("run") ? R.drawable.ic_monitor : android.R.drawable.ic_dialog_alert)
+        return new Notification.Builder(this, channel).setSmallIcon(channel.equals("run") ? R.drawable.ic_monitor : R.drawable.ic_lost)
+            .setColor(channel.equals("run") ? Notification.COLOR_DEFAULT : 0xFFE53935)
             .setContentTitle("TagMonitor").setContentText(text)
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Main.class), PendingIntent.FLAG_IMMUTABLE))
             .build();
