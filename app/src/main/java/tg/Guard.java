@@ -129,7 +129,7 @@ public class Guard extends Service {
         s.stopScan(cb);
         // A filter is required for results with the screen off
         ScanFilter f = new ScanFilter.Builder().setServiceData(FEAA, new byte[0], new byte[0]).build();
-        s.startScan(screenOn ? null : Collections.singletonList(f), // no filter while the screen is on
+        s.startScan(Collections.singletonList(f), 
             new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), cb);
         scanStarted = System.currentTimeMillis();
     }
