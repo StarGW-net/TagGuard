@@ -6,7 +6,9 @@ I have been testing this feature and its pretty bad. It will notify 5minutes and
 
 The cheap bluetooth trackers work much better for this and alert as soon as you are out of bluetooth range.
 
-So I thought, would I write an app to check the Find Hub bluetooth beacons and alert if these stop. The theory is sound, but in practice this is hard because the ID of the tags changes every 17minutes of so. Exactly to stop people tracking them!
+(Note Chipolo Tags have their own app as well as using Google Find Hub. This app does "Notify when Left Behind". But Chipolo tags are much more expensive and I do not have any. My cheaper MiLi MiTags do not have their own app, and cannot be paired with any app.)
+
+So I thought, would I write an app to check the Find Hub Tag bluetooth beacons and alert if these stop. The theory is sound, but in practice this is hard because the ID of the tags changes every 17minutes of so. Exactly to stop people tracking them!
 
 Using [GoogleFindMyTools](https://github.com/leonboe1/GoogleFindMyTools) with some [tweaks](https://github.com/StarGW-net/GoogleFindMyTools) I was able to get the key for my tag. Note this key gets reset if the tag gets repaired with this or another phone.
 
